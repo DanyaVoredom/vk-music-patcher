@@ -1,0 +1,23 @@
+name: probe-source
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Probe source APK
+        shell: bash
+        run: |
+          set +e
+          start=$(date +%s)
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 45 -r 0-1023 https://files.norobot.ru/VK-Music-8.55.apk)
+          rc=$?
+          end=$(date +%s)
+          echo "runner=${{ matrix.os }} curl_rc=$rc http=$code seconds=$((end-start))"
+          exit 0
