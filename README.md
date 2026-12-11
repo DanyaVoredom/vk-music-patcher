@@ -87,10 +87,13 @@ $env:VKM_KS_PASS = "yourpass"
 Основной контур: GitHub Actions собирает APK и публикует его в GitHub Releases. Codeberg используется только как git-зеркало.
 
 - `.github/workflows/build-release.yml` запускается ежедневно в 00:00 МСК, по push в `main` и вручную.
-- Проверяет версию на `norobot.ru` и сравнивает с последним тегом `vk-` в `DanyVoredom/DanyExternal-Releases`.
+- `apk_sources.py resolve` опрашивает norobot, RuStore, Samsung Galaxy Store, APKMirror, APKPure и Google Play; версия берется только из надежных источников (norobot, RuStore, Samsung).
+- Прямой APK отдают norobot и RuStore; Samsung, APKMirror, APKPure и Google Play используются как сигнал версии. Samsung требует клиент Galaxy Store, APKMirror и APKPure - браузерную проверку, Google Play отдает 404 для этого пакета.
+- Каждый кандидат проверяется по package, versionName, versionCode (если известен), точному размеру (если известен) и закрепленной подписи VK. Неподходящий кандидат пропускается, а не подменяется старой версией.
 - Сборка выполняется на `windows-latest` с build-tools 36.1.0 (если доступны) или самыми новыми.
 - `update_mod.ps1 -NoInstall` собирает APK и пишет `build/update.json`.
 - Workflow публикует `VK_Music_<версия>_patched.apk` и `update.json` в GitHub Releases через `gh` и токен `RELEASES_TOKEN`.
+- Ручной запуск принимает `version`, `apk_url`, `dry_run` и `force`. `version` фиксирует точную версию и использует общую цепочку источников; `apk_url` задает явный транспорт и сверяется с `version`. Автоматическая подстановка `files.norobot.ru` по `version` больше не выполняется.
 
 Для workflow нужны secrets в GitHub `DanyaVoredom/vk-music-patcher`:
 
@@ -103,7 +106,7 @@ Codeberg Releases не используются для APK: при загруз�
 
 ### Обновление с ПК
 
-`update_mod.ps1` проверяет свежую версию VK Музыки, скачивает APK, проверяет package, versionCode и официальную подпись VK, затем собирает и устанавливает патч. Если `files.norobot.ru` недоступен, скрипт берет базовый APK из GitHub-релиза `base-<версия>` в `DanyVoredom/DanyExternal-Releases`.
+`update_mod.ps1` проверяет свежую версию VK Музыки, скачивает APK, проверяет package, versionName, versionCode (если источник его сообщает), размер и официальную подпись VK, затем собирает и устанавливает патч. Сначала используется norobot, затем RuStore, затем точный GitHub-релиз `base-<версия>` в `DanyVoredom/DanyExternal-Releases`. Samsung, APKMirror, APKPure и Google Play версию показывают, но прямую загрузку не дают. Если точной версии нет ни в одном транспорте, обновление падает с короткой ошибкой и не ставит старую версию.
 
 ```powershell
 # только проверить и проверить APK
@@ -119,11 +122,11 @@ Codeberg Releases не используются для APK: при загруз�
 .\update_mod.ps1 -RegisterTask -TaskTime 10:00
 ```
 
-Источник по умолчанию - `https://norobot.ru/vk-music/`. Другой APK можно указать через `-ApkUrl` и `-ExpectedVersion`. Подпись проверяется по закреплённому SHA-256 сертификата VK; без совпадения обновление не выполняется.
+Источник по умолчанию - `https://norobot.ru/vk-music/`; если он недоступен, `apk_sources.py` берет версию и APK из RuStore. Другой APK можно указать через `-ApkUrl` и `-ExpectedVersion`; URL имеет приоритет, но после загрузки все равно проверяются package, versionName и закрепленная подпись VK. Посмотреть разрешенную версию, versionCode и кандидатов без загрузки: `.\update_mod.ps1 -ResolveOnly`.
 
 Для задачи пароль берётся из `patch.kspass` или `VKM_KS_PASS`. Файл `patch.kspass` зашифрован DPAPI и добавлен в `.gitignore`. Задача выполняется от текущего пользователя, поэтому должна быть доступна его сессия и `adb`. Журнал: `logs/update.log`.
 
-Флаги: `-NoInstall` собирает без установки, `-NoBuild` устанавливает уже собранный `build/VK_Music_patched.apk`, `-Force` игнорирует совпадение versionCode. Локальная сборка с `-ModRevision N` создаёт APK с этой ревизией апдейтера.
+Флаги: `-NoInstall` собирает без установки, `-NoBuild` устанавливает уже собранный `build/VK_Music_patched.apk`, `-Force` игнорирует совпадение versionCode, `-ResolveOnly` показывает версию, versionCode и кандидатов без загрузки. Локальная сборка с `-ModRevision N` создаёт APK с этой ревизией апдейтера.
 
 ## Файлы
 
@@ -131,6 +134,7 @@ Codeberg Releases не используются для APK: при загруз�
 
 - `build_patch.ps1` - оркестратор
 - `update_mod.ps1` - автообновление: проверка версии, загрузка, сборка, установка
+- `apk_sources.py` - резолв версии и кандидатов APK из norobot, RuStore, Samsung, APKMirror, APKPure и Google Play
 - `pull_apks.ps1` - извлечение apk с устройства
 - `vk_auto.py` - автопатч: резолв целей по `.source`, форме методов, маскам и якорям
 - `vk_targets.py` - тела замен, far-future константа и паттерн миграции

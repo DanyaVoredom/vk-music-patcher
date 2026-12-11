@@ -49,6 +49,9 @@ jobs:
       INPUT_APK_URL: ${{ inputs.apk_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Check upstream
         id: check
         shell: pwsh
@@ -67,20 +70,24 @@ jobs:
             $upstream = $match.Groups[1].Value
           }
           else {
-            $pageUrl = "https://norobot.ru/vk-music/"
-            $page = Invoke-WebRequest -Uri $pageUrl -UseBasicParsing -SkipHttpErrorCheck -TimeoutSec 60 -Headers @{
-              "User-Agent" = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
-              "Cache-Control" = "no-cache"
+            $jsonPath = Join-Path ([IO.Path]::GetTempPath()) "vk-upstream.json"
+            $errPath = "$jsonPath.err"
+            python apk_sources.py resolve --json-out $jsonPath --package com.uma.musicvk --source-page https://norobot.ru/vk-music/ 2> $errPath
+            if ($LASTEXITCODE -ne 0) {
+              $message = if (Test-Path -LiteralPath $errPath) { Get-Content -LiteralPath $errPath -Raw } else { "no diagnostics" }
+              $message = (($message -replace "\s+", " ").Trim())
+              if ($message.Length -gt 400) { $message = $message.Substring(0, 397) + "..." }
+              throw "cannot resolve upstream version: $message"
             }
-            $status = [int]$page.StatusCode
-            if ($status -lt 200 -or $status -ge 300) { throw "source page $pageUrl returned HTTP $status" }
-            $match = [regex]::Match($page.Content, "Версия:\s*([0-9]+(?:\.[0-9]+)+)")
-            if (-not $match.Success) { throw "upstream version not found" }
-            $upstream = $match.Groups[1].Value
-            $urlMatch = [regex]::Match($page.Content, "https://files\.norobot\.ru/VK-Music-([0-9]+(?:\.[0-9]+)+)\.apk")
-            if ($urlMatch.Success -and $urlMatch.Groups[1].Value -ne $upstream) {
-              throw "source page has version $upstream but APK URL has $($urlMatch.Groups[1].Value)"
+            if (-not (Test-Path -LiteralPath $jsonPath)) { throw "cannot resolve upstream version: no JSON" }
+            try {
+              $payload = Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json
             }
+            catch {
+              throw "cannot resolve upstream version: invalid JSON"
+            }
+            $upstream = [string]$payload.version
+            if (-not $upstream) { throw "cannot resolve upstream version: empty version" }
           }
           $skip = $false
           if (-not $force) {
@@ -116,11 +123,6 @@ jobs:
           else {
             "ready=true" >> $env:GITHUB_OUTPUT
           }
-
-      - uses: actions/setup-python@v5
-        if: steps.check.outputs.skip != 'true' && steps.secrets.outputs.ready == 'true'
-        with:
-          python-version: "3.12"
 
       - uses: actions/setup-java@v4
         if: steps.check.outputs.skip != 'true' && steps.secrets.outputs.ready == 'true'
@@ -181,9 +183,6 @@ jobs:
             ModRevision = "${{ github.run_number }}"
           }
           $apkUrl = $env:INPUT_APK_URL
-          if (-not $apkUrl -and $env:INPUT_VERSION) {
-            $apkUrl = "https://files.norobot.ru/VK-Music-$($env:INPUT_VERSION).apk"
-          }
           if ($apkUrl) {
             $parameters.ApkUrl = $apkUrl
           }
