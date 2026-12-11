@@ -1,6 +1,9 @@
 name: probe-source
 
 on:
+  push:
+    paths:
+      - ".github/workflows/probe-source.yml"
   workflow_dispatch:
 
 jobs:
