@@ -47,6 +47,7 @@ $BuildDir = Join-Path $Root "build"
 $BuiltApk = Join-Path $BuildDir "VK_Music_patched.apk"
 if (-not $ModRevision) { $ModRevision = "0" }
 if ($ModRevision -notmatch "^\d+$") { throw "ModRevision must be an integer" }
+if ($DownloadRetries -lt 1) { $DownloadRetries = 1 }
 
 New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
 New-Item -ItemType Directory -Path $DownloadDir -Force | Out-Null
@@ -108,26 +109,77 @@ function Get-MirrorUrl {
     return $MirrorUrlTemplate.Replace("{version}", $Version)
 }
 
+function Get-DisplayUrl {
+    param([string]$Url)
+    if (-not $Url) { return "" }
+    try {
+        $builder = [uriBuilder]::new([uri]$Url)
+        $builder.UserName = ""
+        $builder.Password = ""
+        $builder.Query = ""
+        $builder.Fragment = ""
+        return $builder.Uri.AbsoluteUri
+    }
+    catch {
+        return "<invalid-url>"
+    }
+}
+
+function Get-DownloadError {
+    param($Exception, [string]$Url)
+    if (-not $Exception) { return "unknown error" }
+    $message = $Exception.Message
+    if ($Exception.InnerException -and $Exception.InnerException.Message) {
+        $message = $Exception.InnerException.Message
+    }
+    $message = ($message -replace "\s+", " ").Trim()
+    if ($Url) { $message = $message.Replace($Url, (Get-DisplayUrl $Url)) }
+    if (-not $message) { return $Exception.GetType().Name }
+    if ($message.Length -gt 180) { $message = $message.Substring(0, 177) + "..." }
+    return $message
+}
+
 function Get-TargetRelease {
     if ($ApkUrl) {
         $version = $ExpectedVersion
-        if (-not $version) {
-            $match = [regex]::Match($ApkUrl, "VK[-_]Music[-_]([0-9]+(?:\.[0-9]+)+)")
-            if ($match.Success) { $version = $match.Groups[1].Value }
-        }
+        $match = [regex]::Match($ApkUrl, "VK[-_]Music[-_]([0-9]+(?:\.[0-9]+)+)")
+        $urlVersion = if ($match.Success) { $match.Groups[1].Value } else { "" }
+        if (-not $version) { $version = $urlVersion }
         if (-not $version) { throw "pass -ExpectedVersion when -ApkUrl has no version" }
+        if ($urlVersion -and $urlVersion -ne $version) {
+            throw "apk_url has version $urlVersion, expected $version"
+        }
         return [pscustomobject]@{ Version = $version; Url = $ApkUrl; FallbackUrl = (Get-MirrorUrl $version) }
     }
 
-    Write-Log "check $SourcePage"
-    $response = Invoke-WebRequest -Uri $SourcePage -UseBasicParsing -TimeoutSec 60 -Headers @{
-        "User-Agent" = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
-        "Cache-Control" = "no-cache"
+    $pageUrl = Get-DisplayUrl $SourcePage
+    Write-Log "check $pageUrl"
+    $html = $null
+    try {
+        $response = Invoke-WebRequest -Uri $SourcePage -UseBasicParsing -SkipHttpErrorCheck -TimeoutSec 60 -Headers @{
+            "User-Agent" = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
+            "Cache-Control" = "no-cache"
+        }
+        $status = [int]$response.StatusCode
+        if ($status -lt 200 -or $status -ge 300) { throw "HTTP $status" }
+        $html = [string]$response.Content
     }
-    $html = [string]$response.Content
+    catch {
+        if (-not $ExpectedVersion) {
+            throw "source page $pageUrl failed: $(Get-DownloadError -Exception $_.Exception -Url $SourcePage)"
+        }
+        Write-Log "source page $pageUrl failed: $(Get-DownloadError -Exception $_.Exception -Url $SourcePage); using pinned $ExpectedVersion" "WARN"
+    }
+
+    if (-not $html) {
+        if (-not $ExpectedVersion) { throw "source page $pageUrl returned no content" }
+        $version = $ExpectedVersion
+        $url = "https://files.norobot.ru/VK-Music-$version.apk"
+        return [pscustomobject]@{ Version = $version; Url = $url; FallbackUrl = (Get-MirrorUrl $version) }
+    }
 
     $versionMatch = [regex]::Match($html, "Версия:\s*([0-9]+(?:\.[0-9]+)+)")
-    if (-not $versionMatch.Success) { throw "cannot find version on $SourcePage" }
+    if (-not $versionMatch.Success) { throw "cannot find version on $pageUrl" }
     $version = $versionMatch.Groups[1].Value
     if ($ExpectedVersion -and $version -ne $ExpectedVersion) {
         throw "source reports $version, expected $ExpectedVersion"
@@ -148,31 +200,73 @@ function Get-TargetRelease {
 }
 
 function Invoke-Download {
-    param([string]$Url, [string]$FallbackUrl, [string]$Path)
+    param([string]$Url, [string]$FallbackUrl, [string]$Path, [string]$Version = "")
     $part = "$Path.part"
-    $urls = @($Url)
-    if ($FallbackUrl -and $FallbackUrl -ne $Url) { $urls += $FallbackUrl }
-    foreach ($candidate in $urls) {
-        $lastUrl = $candidate -eq $urls[-1]
+    $candidates = @([pscustomobject]@{ Kind = "source"; Url = $Url })
+    if ($FallbackUrl -and $FallbackUrl -ne $Url) {
+        $candidates += [pscustomobject]@{ Kind = "mirror"; Url = $FallbackUrl }
+    }
+    $failures = @()
+    foreach ($candidate in $candidates) {
+        $display = Get-DisplayUrl $candidate.Url
+        $failure = "no response"
         for ($attempt = 1; $attempt -le $DownloadRetries; $attempt++) {
+            $failure = "no response"
+            $ok = $false
             try {
-                Write-Log "download $candidate (attempt $attempt/$DownloadRetries)"
-                Invoke-WebRequest -Uri $candidate -OutFile $part -UseBasicParsing -TimeoutSec 900
-                Move-Item -LiteralPath $part -Destination $Path -Force
-                Write-Log "saved $Path"
-                return
+                Write-Log "download $display (attempt $attempt/$DownloadRetries)"
+                $response = Invoke-WebRequest -Uri $candidate.Url -OutFile $part -UseBasicParsing -SkipHttpErrorCheck -PassThru -TimeoutSec 900 -Headers @{
+                    "User-Agent" = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
+                }
+                $status = [int]$response.StatusCode
+                if ($status -lt 200 -or $status -ge 300) {
+                    $failure = "HTTP $status"
+                }
+                elseif (-not (Test-Path -LiteralPath $part) -or (Get-Item -LiteralPath $part).Length -lt 2) {
+                    $failure = "empty response"
+                }
+                else {
+                    $stream = [IO.File]::OpenRead($part)
+                    try {
+                        $magic = New-Object byte[] 2
+                        $read = $stream.Read($magic, 0, 2)
+                    }
+                    finally {
+                        $stream.Dispose()
+                    }
+                    if ($read -ne 2 -or $magic[0] -ne 0x50 -or $magic[1] -ne 0x4B) {
+                        $failure = "response is not an APK"
+                    }
+                    else {
+                        $ok = $true
+                    }
+                }
+                if ($ok) {
+                    Move-Item -LiteralPath $part -Destination $Path -Force
+                    Write-Log "saved $Path from $display"
+                    return
+                }
             }
             catch {
-                Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
-                if ($attempt -eq $DownloadRetries) {
-                    if ($lastUrl) { throw }
-                    Write-Log "source download failed, trying mirror" "WARN"
-                    break
-                }
+                $failure = Get-DownloadError -Exception $_.Exception -Url $candidate.Url
+            }
+            Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
+            Write-Log "download $display failed: $failure" "WARN"
+            $retryable = $failure -notmatch '^HTTP 4\d{2}$' -or $failure -match '^HTTP (408|429)$'
+            if ($attempt -lt $DownloadRetries -and $retryable) {
                 Start-Sleep -Seconds (5 * $attempt)
             }
+            elseif (-not $retryable) {
+                break
+            }
+        }
+        $failures += "$($candidate.Kind) ${display}: $failure"
+        if ($candidate.Kind -eq "source" -and $candidates.Count -gt 1) {
+            Write-Log "source download failed, trying mirror" "WARN"
         }
     }
+    $versionText = if ($Version) { " for VK Music $Version" } else { "" }
+    throw ("download failed${versionText}: " + ($failures -join "; "))
 }
 
 function Test-DeviceConnected {
@@ -360,7 +454,7 @@ else {
     if ((Test-Path -LiteralPath $apkPath) -and $Force) {
         Remove-Item -LiteralPath $apkPath -Force
     }
-    Invoke-Download -Url $release.Url -FallbackUrl $release.FallbackUrl -Path $apkPath
+    Invoke-Download -Url $release.Url -FallbackUrl $release.FallbackUrl -Path $apkPath -Version $release.Version
 }
 
 $info = Get-ApkInfo $apkPath
