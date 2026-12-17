@@ -18,3 +18,9 @@
 - Device verification on 2026-11-27 (SM-A175F, Android 17): release `vk-8.53-10` installs over 8.49 with app data and login preserved; subscription, offline tracks, and background playback work. The "Музыка за 199 ₽" banner is a cosmetic upsell, not a patch failure; do not patch it unless explicitly requested.
 - The current published release is `vk-8.55-32` (mod revision 32) in `DanyaVoredom/DanyExternal-Releases`, signed with the real `patch.keystore` key; SHA256 `698de8717c85f92d103c0f5ee981b3f69668cd6cc8d051e0a439b277eb90601a`, 85,495,737 bytes, verified with `apksigner` (CN=VK Music Patch). The `base-8.53`, `base-8.54`, and `base-8.55` releases in the same repository keep the official APKs for the CI download fallback.
 - CI on `main` runs `python -m compileall -q .` and parses every `.ps1` file with PowerShell. Full build and install checks require the Windows Android toolchain, a matching APK, a device or emulator, and the local signing keystore.
+
+## Session state 2026-12-17: GitHub migration
+- Remote `origin` is GitHub only; `.forgejo` workflows removed; `.gitignore` uses `github.token`.
+- `update_mod.ps1` publishes to GitHub Releases (`DanyExternal-Releases`) via `GITHUB_TOKEN`/`-SetGitHubToken`; README/AGENTS updated.
+- Commits: `754cf53`, `a7bb2b4`; 31 tests OK, PowerShell parse OK, CI green (50162085584), build-release success (50162085349).
+- Remaining: none for migration.
