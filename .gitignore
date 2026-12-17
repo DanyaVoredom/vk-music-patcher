@@ -5,7 +5,7 @@ patch.keystore
 *.idsig
 patch.kspass
 *.kspass
-codeberg.token
+github.token
 
 # downloaded / built
 pulled.apks

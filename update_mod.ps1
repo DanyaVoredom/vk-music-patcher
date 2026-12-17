@@ -10,13 +10,13 @@ param(
     [switch]$RegisterTask,
     [switch]$UnregisterTask,
     [switch]$SetPassword,
-    [switch]$SetCodebergToken,
+    [switch]$SetGitHubToken,
     [switch]$Publish,
     [switch]$DraftRelease,
-    [string]$CodebergRepo = "DanyaVoredom/VK",
-    [string]$CodebergApi = "https://codeberg.org/api/v1",
-    [string]$CodebergToken = $env:CODEBERG_TOKEN,
-    [string]$CodebergTokenFile = "",
+    [string]$GitHubRepo = "DanyaVoredom/DanyExternal-Releases",
+    [string]$GitHubApi = "https://api.github.com",
+    [string]$GitHubToken = $env:GITHUB_TOKEN,
+    [string]$GitHubTokenFile = "",
     [string]$TaskName = "VKMusicModAutoUpdate",
     [string]$TaskTime = "10:00",
     [string]$SourcePage = "https://norobot.ru/vk-music/",
@@ -41,7 +41,7 @@ $ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot
 if (-not $DownloadDir) { $DownloadDir = $Root }
 if (-not $KsPassFile) { $KsPassFile = Join-Path $Root "patch.kspass" }
-if (-not $CodebergTokenFile) { $CodebergTokenFile = Join-Path $Root "codeberg.token" }
+if (-not $GitHubTokenFile) { $GitHubTokenFile = Join-Path $Root "github.token" }
 $LogDir = Join-Path $Root "logs"
 $LogPath = Join-Path $LogDir "update.log"
 $BuildDir = Join-Path $Root "build"
@@ -385,10 +385,10 @@ function Read-KsPassword {
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
 }
 
-function Read-CodebergToken {
-    if (-not (Test-Path -LiteralPath $CodebergTokenFile)) { return "" }
+function Read-GitHubToken {
+    if (-not (Test-Path -LiteralPath $GitHubTokenFile)) { return "" }
     if (-not $IsWindows) { throw "encrypted token file is supported only on Windows" }
-    $encrypted = Get-Content -Raw -LiteralPath $CodebergTokenFile
+    $encrypted = Get-Content -Raw -LiteralPath $GitHubTokenFile
     $secure = ConvertTo-SecureString $encrypted
     $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
     try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
@@ -435,26 +435,31 @@ function Write-ReleaseMetadata {
     Write-Log "release metadata: $path"
 }
 
-function Publish-CodebergRelease {
-    if (-not $CodebergToken) { $CodebergToken = Read-CodebergToken }
-    if (-not $CodebergToken) { throw "set CODEBERG_TOKEN or run -SetCodebergToken" }
+function Publish-GitHubRelease {
+    if (-not $GitHubToken) { $GitHubToken = Read-GitHubToken }
+    if (-not $GitHubToken) { throw "set GITHUB_TOKEN or run -SetGitHubToken" }
     $metaPath = Join-Path $BuildDir "update.json"
     if (-not (Test-Path -LiteralPath $metaPath)) { throw "missing $metaPath" }
     $meta = Get-Content -Raw -LiteralPath $metaPath | ConvertFrom-Json
     $tag = "vk-$($meta.versionName)-$($meta.modRevision)"
-    $base = "$CodebergApi/repos/$CodebergRepo/releases"
+    $base = "$GitHubApi/repos/$GitHubRepo/releases"
     $headers = @{
-        Authorization = "token $CodebergToken"
+        Authorization = "Bearer $GitHubToken"
+        Accept = "application/vnd.github+json"
         "User-Agent" = "vk-music-patcher"
+        "X-GitHub-Api-Version" = "2022-11-28"
     }
     $existing = Invoke-WebRequest -Method Get -Uri "$base/tags/$tag" -Headers $headers -SkipHttpErrorCheck
     if ($existing.StatusCode -eq 200) {
         Write-Log "release $tag already exists"
         return
     }
+    if ($existing.StatusCode -ne 404) {
+        throw "GitHub release lookup failed with HTTP $($existing.StatusCode)"
+    }
     $body = [ordered]@{
         tag_name = $tag
-        target_commitish = $meta.commit
+        target_commitish = "main"
         name = "VK Music $($meta.versionName) mod $($meta.modRevision)"
         body = "VK Music $($meta.versionName), mod revision $($meta.modRevision), commit $($meta.commit)"
         draft = [bool]$DraftRelease
@@ -462,13 +467,21 @@ function Publish-CodebergRelease {
     } | ConvertTo-Json
     Write-Log "create release $tag"
     $release = Invoke-RestMethod -Method Post -Uri $base -Headers $headers -ContentType "application/json" -Body $body
-    $releaseId = $release.id
-    if (-not $releaseId) { throw "release id missing" }
-    foreach ($file in @((Join-Path $BuildDir $meta.apk), $metaPath)) {
+    $uploadUrl = $release.upload_url
+    if (-not $uploadUrl) { throw "release upload_url missing" }
+    $assets = @((Join-Path $BuildDir $meta.apk), $metaPath)
+    $manifest = Join-Path $BuildDir "patch_manifest.json"
+    if (Test-Path -LiteralPath $manifest) { $assets += $manifest }
+    foreach ($file in $assets) {
         $name = Split-Path -Leaf $file
-        $uri = "$base/$releaseId/assets?name=$([uri]::EscapeDataString($name))"
+        $uri = ($uploadUrl -replace '\{\?[^}]+\}', '') + "?name=$([uri]::EscapeDataString($name))"
         Write-Log "upload $name"
-        Invoke-RestMethod -Method Post -Uri $uri -Headers $headers -Form @{ attachment = Get-Item -LiteralPath $file } | Out-Null
+        Invoke-RestMethod -Method Post -Uri $uri -Headers @{
+            Authorization = "Bearer $GitHubToken"
+            Accept = "application/vnd.github+json"
+            "User-Agent" = "vk-music-patcher"
+            "X-GitHub-Api-Version" = "2022-11-28"
+        } -ContentType "application/octet-stream" -InFile $file | Out-Null
     }
     Write-Log "published $tag"
 }
@@ -490,11 +503,11 @@ if ($SetPassword) {
     return
 }
 
-if ($SetCodebergToken) {
-    if (-not $IsWindows) { throw "-SetCodebergToken is supported only on Windows" }
-    $secure = Read-Host "Codeberg token" -AsSecureString
-    $secure | ConvertFrom-SecureString | Set-Content -LiteralPath $CodebergTokenFile -NoNewline -Encoding utf8
-    Write-Log "token saved to $CodebergTokenFile"
+if ($SetGitHubToken) {
+    if (-not $IsWindows) { throw "-SetGitHubToken is supported only on Windows" }
+    $secure = Read-Host "GitHub token" -AsSecureString
+    $secure | ConvertFrom-SecureString | Set-Content -LiteralPath $GitHubTokenFile -NoNewline -Encoding utf8
+    Write-Log "token saved to $GitHubTokenFile"
     return
 }
 
@@ -596,7 +609,7 @@ if ($NoBuild) {
     }
     Write-Log "using existing $BuiltApk"
     Write-ReleaseMetadata -Info $built -ApkPath $BuiltApk
-    if ($Publish) { Publish-CodebergRelease }
+    if ($Publish) { Publish-GitHubRelease }
     if (-not $NoInstall) { Install-BuiltApk }
     return
 }
@@ -608,5 +621,5 @@ $env:VKM_MOD_REVISION = $ModRevision
 
 Invoke-BuildPatch -ApkPath $apkPath
 Write-ReleaseMetadata -Info $info -ApkPath $BuiltApk
-if ($Publish) { Publish-CodebergRelease }
+if ($Publish) { Publish-GitHubRelease }
 Write-Log "update finished: $($info.VersionName) versionCode $($info.VersionCode) modRevision $ModRevision"

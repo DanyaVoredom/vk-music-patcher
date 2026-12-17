@@ -84,7 +84,7 @@ $env:VKM_KS_PASS = "yourpass"
 
 ### Сборка и релизы
 
-Основной контур: GitHub Actions собирает APK и публикует его в GitHub Releases. Codeberg используется только как git-зеркало.
+Основной контур: GitHub Actions собирает APK и публикует его в GitHub Releases.
 
 - `.github/workflows/build-release.yml` запускается ежедневно в 00:00 МСК, по push в `main` и вручную.
 - `apk_sources.py resolve` опрашивает norobot, RuStore, Samsung Galaxy Store, APKMirror, APKPure и Google Play; версия берется только из надежных источников (norobot, RuStore, Samsung).
@@ -101,8 +101,6 @@ $env:VKM_KS_PASS = "yourpass"
 - `VKM_KS_BASE64` - `patch.keystore` в base64.
 - `VKM_KS_PASS` - пароль keystore.
 - `VKM_KS_ALIAS` - опционально, по умолчанию `vkmpatch`.
-
-Codeberg Releases не используются для APK: при загрузке 85 МБ APK и update.json срабатывает quota exceeded. `.forgejo/workflows/build-release.yml` и self-hosted runner отключены; не включать их на этой машине.
 
 ### Обновление с ПК
 
@@ -127,6 +125,8 @@ Codeberg Releases не используются для APK: при загруз�
 Для задачи пароль берётся из `patch.kspass` или `VKM_KS_PASS`. Файл `patch.kspass` зашифрован DPAPI и добавлен в `.gitignore`. Задача выполняется от текущего пользователя, поэтому должна быть доступна его сессия и `adb`. Журнал: `logs/update.log`.
 
 Флаги: `-NoInstall` собирает без установки, `-NoBuild` устанавливает уже собранный `build/VK_Music_patched.apk`, `-Force` игнорирует совпадение versionCode, `-ResolveOnly` показывает версию, versionCode и кандидатов без загрузки. Локальная сборка с `-ModRevision N` создаёт APK с этой ревизией апдейтера.
+
+Локальная публикация: `-Publish` создаёт GitHub Release в `DanyaVoredom/DanyExternal-Releases` (нужен `GITHUB_TOKEN` или сохранённый через `-SetGitHubToken` токен в `github.token`, черновик через `-DraftRelease`).
 
 ## Файлы
 
