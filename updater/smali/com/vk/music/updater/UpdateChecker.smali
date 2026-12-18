@@ -3,34 +3,30 @@
 .source "UpdateChecker.java"
 
 
-# annotations
-.annotation system Ldalvik/annotation/MemberClasses;
-    value = {
-        Lcom/vk/music/updater/UpdateChecker$Release;
-    }
-.end annotation
-
-
 # static fields
 .field private static final API:Ljava/lang/String; = "https://api.github.com/repos/DanyaVoredom/DanyExternal-Releases/releases?per_page=100"
 
 .field private static final CHECK_INTERVAL_MS:J = 0x493e0L
 
+.field private static final FALLBACK_SIZE:J = 0x6400000L
+
 .field private static final PREFS:Ljava/lang/String; = "vk_mod_updater"
+
+.field private static final SPACE_MARGIN:J = 0x1400000L
 
 
 # direct methods
 .method private constructor <init>()V
     .registers 1
 
-    .line 35
+    .line 33
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 36
+    .line 34
     return-void
 .end method
 
-.method static synthetic access$000()Lcom/vk/music/updater/UpdateChecker$Release;
+.method static synthetic access$000()Lcom/vk/music/updater/Release;
     .registers 1
     .annotation system Ldalvik/annotation/Throws;
         value = {
@@ -38,15 +34,15 @@
         }
     .end annotation
 
-    .line 30
-    invoke-static {}, Lcom/vk/music/updater/UpdateChecker;->fetchLatest()Lcom/vk/music/updater/UpdateChecker$Release;
+    .line 26
+    invoke-static {}, Lcom/vk/music/updater/UpdateChecker;->fetchLatest()Lcom/vk/music/updater/Release;
 
     move-result-object v0
 
     return-object v0
 .end method
 
-.method static synthetic access$100(Landroid/content/Context;Lcom/vk/music/updater/UpdateChecker$Release;)Z
+.method static synthetic access$100(Landroid/content/Context;Lcom/vk/music/updater/Release;)Z
     .registers 2
     .annotation system Ldalvik/annotation/Throws;
         value = {
@@ -54,67 +50,19 @@
         }
     .end annotation
 
-    .line 30
-    invoke-static {p0, p1}, Lcom/vk/music/updater/UpdateChecker;->isNewer(Landroid/content/Context;Lcom/vk/music/updater/UpdateChecker$Release;)Z
+    .line 26
+    invoke-static {p0, p1}, Lcom/vk/music/updater/UpdateChecker;->isNewer(Landroid/content/Context;Lcom/vk/music/updater/Release;)Z
 
     move-result p0
 
     return p0
 .end method
 
-.method static synthetic access$200(Landroid/app/Activity;Lcom/vk/music/updater/UpdateChecker$Release;)V
-    .registers 2
-
-    .line 30
-    invoke-static {p0, p1}, Lcom/vk/music/updater/UpdateChecker;->showDialog(Landroid/app/Activity;Lcom/vk/music/updater/UpdateChecker$Release;)V
-
-    return-void
-.end method
-
-.method static synthetic access$300(Landroid/app/Activity;Lcom/vk/music/updater/UpdateChecker$Release;)V
-    .registers 2
-
-    .line 30
-    invoke-static {p0, p1}, Lcom/vk/music/updater/UpdateChecker;->downloadAndInstall(Landroid/app/Activity;Lcom/vk/music/updater/UpdateChecker$Release;)V
-
-    return-void
-.end method
-
-.method static synthetic access$400(Ljava/lang/String;Ljava/io/File;)V
-    .registers 2
-    .annotation system Ldalvik/annotation/Throws;
-        value = {
-            Ljava/lang/Exception;
-        }
-    .end annotation
-
-    .line 30
-    invoke-static {p0, p1}, Lcom/vk/music/updater/UpdateChecker;->download(Ljava/lang/String;Ljava/io/File;)V
-
-    return-void
-.end method
-
-.method static synthetic access$500(Ljava/io/File;)Ljava/lang/String;
+.method static synthetic access$200(Ljava/lang/Runnable;)V
     .registers 1
-    .annotation system Ldalvik/annotation/Throws;
-        value = {
-            Ljava/lang/Exception;
-        }
-    .end annotation
 
-    .line 30
-    invoke-static {p0}, Lcom/vk/music/updater/UpdateChecker;->sha256(Ljava/io/File;)Ljava/lang/String;
-
-    move-result-object p0
-
-    return-object p0
-.end method
-
-.method static synthetic access$600(Landroid/app/Activity;Landroid/net/Uri;)V
-    .registers 2
-
-    .line 30
-    invoke-static {p0, p1}, Lcom/vk/music/updater/UpdateChecker;->install(Landroid/app/Activity;Landroid/net/Uri;)V
+    .line 26
+    invoke-static {p0}, Lcom/vk/music/updater/UpdateChecker;->onMain(Ljava/lang/Runnable;)V
 
     return-void
 .end method
@@ -122,19 +70,66 @@
 .method public static check(Landroid/app/Activity;)V
     .registers 10
 
-    .line 39
-    if-nez p0, :cond_3
+    .line 37
+    if-eqz p0, :cond_68
+
+    invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
+
+    move-result v0
+
+    if-nez v0, :cond_68
+
+    invoke-virtual {p0}, Landroid/app/Activity;->isDestroyed()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_f
+
+    goto :goto_68
 
     .line 40
+    :cond_f
+    invoke-static {}, Lcom/vk/music/updater/DownloadState;->active()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1e
+
+    .line 41
+    new-instance v0, Lcom/vk/music/updater/UpdateChecker$1;
+
+    invoke-direct {v0, p0}, Lcom/vk/music/updater/UpdateChecker$1;-><init>(Landroid/app/Activity;)V
+
+    invoke-static {v0}, Lcom/vk/music/updater/UpdateChecker;->onMain(Ljava/lang/Runnable;)V
+
+    .line 47
     return-void
 
-    .line 42
-    :cond_3
+    .line 49
+    :cond_1e
+    sget v0, Lcom/vk/music/updater/DownloadState;->phase:I
+
+    const/4 v1, 0x4
+
+    if-ne v0, v1, :cond_2c
+
+    .line 50
+    new-instance v0, Lcom/vk/music/updater/UpdateChecker$2;
+
+    invoke-direct {v0, p0}, Lcom/vk/music/updater/UpdateChecker$2;-><init>(Landroid/app/Activity;)V
+
+    invoke-static {v0}, Lcom/vk/music/updater/UpdateChecker;->onMain(Ljava/lang/Runnable;)V
+
+    .line 56
+    return-void
+
+    .line 58
+    :cond_2c
     invoke-virtual {p0}, Landroid/app/Activity;->getApplicationContext()Landroid/content/Context;
 
     move-result-object v0
 
-    .line 43
+    .line 59
     const-string v1, "vk_mod_updater"
 
     const/4 v2, 0x0
@@ -143,12 +138,12 @@
 
     move-result-object v1
 
-    .line 44
+    .line 60
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
     move-result-wide v2
 
-    .line 45
+    .line 61
     const-wide/16 v4, 0x0
 
     const-string v6, "last_check"
@@ -163,13 +158,13 @@
 
     cmp-long v4, v4, v7
 
-    if-gez v4, :cond_24
+    if-gez v4, :cond_4d
 
-    .line 46
+    .line 62
     return-void
 
-    .line 48
-    :cond_24
+    .line 64
+    :cond_4d
     invoke-interface {v1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
 
     move-result-object v4
@@ -180,298 +175,30 @@
 
     invoke-interface {v2}, Landroid/content/SharedPreferences$Editor;->apply()V
 
-    .line 49
+    .line 65
     new-instance v2, Ljava/lang/Thread;
 
-    new-instance v3, Lcom/vk/music/updater/UpdateChecker$1;
+    new-instance v3, Lcom/vk/music/updater/UpdateChecker$3;
 
-    invoke-direct {v3, v0, v1, p0}, Lcom/vk/music/updater/UpdateChecker$1;-><init>(Landroid/content/Context;Landroid/content/SharedPreferences;Landroid/app/Activity;)V
+    invoke-direct {v3, v0, v1, p0}, Lcom/vk/music/updater/UpdateChecker$3;-><init>(Landroid/content/Context;Landroid/content/SharedPreferences;Landroid/app/Activity;)V
 
     const-string p0, "vk-mod-update"
 
     invoke-direct {v2, v3, p0}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;Ljava/lang/String;)V
 
-    .line 71
+    .line 86
     invoke-virtual {v2}, Ljava/lang/Thread;->start()V
 
-    .line 72
+    .line 87
+    return-void
+
+    .line 38
+    :cond_68
+    :goto_68
     return-void
 .end method
 
-.method private static download(Ljava/lang/String;Ljava/io/File;)V
-    .registers 6
-    .annotation system Ldalvik/annotation/Throws;
-        value = {
-            Ljava/lang/Exception;
-        }
-    .end annotation
-
-    .line 254
-    new-instance v0, Ljava/net/URL;
-
-    invoke-direct {v0, p0}, Ljava/net/URL;-><init>(Ljava/lang/String;)V
-
-    invoke-virtual {v0}, Ljava/net/URL;->openConnection()Ljava/net/URLConnection;
-
-    move-result-object p0
-
-    check-cast p0, Ljava/net/HttpURLConnection;
-
-    .line 255
-    const/16 v0, 0x3a98
-
-    invoke-virtual {p0, v0}, Ljava/net/HttpURLConnection;->setConnectTimeout(I)V
-
-    .line 256
-    const v0, 0xea60
-
-    invoke-virtual {p0, v0}, Ljava/net/HttpURLConnection;->setReadTimeout(I)V
-
-    .line 257
-    const-string v0, "User-Agent"
-
-    const-string v1, "VKMusicModUpdater"
-
-    invoke-virtual {p0, v0, v1}, Ljava/net/HttpURLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
-
-    .line 259
-    :try_start_1d
-    invoke-virtual {p0}, Ljava/net/HttpURLConnection;->getResponseCode()I
-
-    move-result v0
-
-    .line 260
-    const/16 v1, 0xc8
-
-    if-ne v0, v1, :cond_5f
-
-    .line 263
-    new-instance v0, Ljava/io/BufferedInputStream;
-
-    invoke-virtual {p0}, Ljava/net/HttpURLConnection;->getInputStream()Ljava/io/InputStream;
-
-    move-result-object v1
-
-    invoke-direct {v0, v1}, Ljava/io/BufferedInputStream;-><init>(Ljava/io/InputStream;)V
-    :try_end_2e
-    .catchall {:try_start_1d .. :try_end_2e} :catchall_78
-
-    .line 265
-    :try_start_2e
-    new-instance v1, Ljava/io/BufferedOutputStream;
-
-    new-instance v2, Ljava/io/FileOutputStream;
-
-    invoke-direct {v2, p1}, Ljava/io/FileOutputStream;-><init>(Ljava/io/File;)V
-
-    invoke-direct {v1, v2}, Ljava/io/BufferedOutputStream;-><init>(Ljava/io/OutputStream;)V
-    :try_end_38
-    .catchall {:try_start_2e .. :try_end_38} :catchall_5a
-
-    .line 267
-    const/16 p1, 0x2000
-
-    :try_start_3a
-    new-array p1, p1, [B
-
-    .line 269
-    :goto_3c
-    invoke-virtual {v0, p1}, Ljava/io/InputStream;->read([B)I
-
-    move-result v2
-
-    const/4 v3, -0x1
-
-    if-eq v2, v3, :cond_48
-
-    .line 270
-    const/4 v3, 0x0
-
-    invoke-virtual {v1, p1, v3, v2}, Ljava/io/BufferedOutputStream;->write([BII)V
-    :try_end_47
-    .catchall {:try_start_3a .. :try_end_47} :catchall_55
-
-    goto :goto_3c
-
-    .line 273
-    :cond_48
-    :try_start_48
-    invoke-virtual {v1}, Ljava/io/BufferedOutputStream;->close()V
-    :try_end_4b
-    .catchall {:try_start_48 .. :try_end_4b} :catchall_5a
-
-    .line 274
-    nop
-
-    .line 276
-    :try_start_4c
-    invoke-virtual {v0}, Ljava/io/InputStream;->close()V
-    :try_end_4f
-    .catchall {:try_start_4c .. :try_end_4f} :catchall_78
-
-    .line 277
-    nop
-
-    .line 279
-    invoke-virtual {p0}, Ljava/net/HttpURLConnection;->disconnect()V
-
-    .line 280
-    nop
-
-    .line 281
-    return-void
-
-    .line 273
-    :catchall_55
-    move-exception p1
-
-    :try_start_56
-    invoke-virtual {v1}, Ljava/io/BufferedOutputStream;->close()V
-
-    .line 274
-    throw p1
-    :try_end_5a
-    .catchall {:try_start_56 .. :try_end_5a} :catchall_5a
-
-    .line 276
-    :catchall_5a
-    move-exception p1
-
-    :try_start_5b
-    invoke-virtual {v0}, Ljava/io/InputStream;->close()V
-
-    .line 277
-    throw p1
-
-    .line 261
-    :cond_5f
-    new-instance p1, Ljava/lang/IllegalStateException;
-
-    new-instance v1, Ljava/lang/StringBuilder;
-
-    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v2, "http "
-
-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v1
-
-    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v0
-
-    invoke-direct {p1, v0}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
-
-    throw p1
-    :try_end_78
-    .catchall {:try_start_5b .. :try_end_78} :catchall_78
-
-    .line 279
-    :catchall_78
-    move-exception p1
-
-    invoke-virtual {p0}, Ljava/net/HttpURLConnection;->disconnect()V
-
-    .line 280
-    throw p1
-.end method
-
-.method private static downloadAndInstall(Landroid/app/Activity;Lcom/vk/music/updater/UpdateChecker$Release;)V
-    .registers 8
-
-    .line 117
-    iget-wide v0, p1, Lcom/vk/music/updater/UpdateChecker$Release;->size:J
-
-    const-wide/16 v2, 0x0
-
-    cmp-long v0, v0, v2
-
-    if-lez v0, :cond_b
-
-    iget-wide v0, p1, Lcom/vk/music/updater/UpdateChecker$Release;->size:J
-
-    goto :goto_e
-
-    :cond_b
-    const-wide/32 v0, 0x6400000
-
-    .line 118
-    :goto_e
-    new-instance v2, Landroid/os/StatFs;
-
-    invoke-virtual {p0}, Landroid/app/Activity;->getCacheDir()Ljava/io/File;
-
-    move-result-object v3
-
-    invoke-virtual {v3}, Ljava/io/File;->getAbsolutePath()Ljava/lang/String;
-
-    move-result-object v3
-
-    invoke-direct {v2, v3}, Landroid/os/StatFs;-><init>(Ljava/lang/String;)V
-
-    invoke-virtual {v2}, Landroid/os/StatFs;->getAvailableBytes()J
-
-    move-result-wide v2
-
-    .line 119
-    const-wide/32 v4, 0x1400000
-
-    add-long/2addr v0, v4
-
-    cmp-long v0, v2, v0
-
-    if-gez v0, :cond_32
-
-    .line 120
-    const-string p1, "\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043c\u0435\u0441\u0442\u0430 \u0434\u043b\u044f \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f"
-
-    const/4 v0, 0x1
-
-    invoke-static {p0, p1, v0}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
-
-    move-result-object p0
-
-    invoke-virtual {p0}, Landroid/widget/Toast;->show()V
-
-    .line 121
-    return-void
-
-    .line 123
-    :cond_32
-    const-string v0, "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f"
-
-    const/4 v1, 0x0
-
-    invoke-static {p0, v0, v1}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Landroid/widget/Toast;->show()V
-
-    .line 124
-    new-instance v0, Ljava/lang/Thread;
-
-    new-instance v1, Lcom/vk/music/updater/UpdateChecker$4;
-
-    invoke-direct {v1, p0, p1}, Lcom/vk/music/updater/UpdateChecker$4;-><init>(Landroid/app/Activity;Lcom/vk/music/updater/UpdateChecker$Release;)V
-
-    const-string p0, "vk-mod-download"
-
-    invoke-direct {v0, v1, p0}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;Ljava/lang/String;)V
-
-    .line 162
-    invoke-virtual {v0}, Ljava/lang/Thread;->start()V
-
-    .line 163
-    return-void
-.end method
-
-.method private static fetchLatest()Lcom/vk/music/updater/UpdateChecker$Release;
+.method private static fetchLatest()Lcom/vk/music/updater/Release;
     .registers 11
     .annotation system Ldalvik/annotation/Throws;
         value = {
@@ -479,7 +206,7 @@
         }
     .end annotation
 
-    .line 180
+    .line 195
     new-instance v0, Lorg/json/JSONArray;
 
     const-string v1, "https://api.github.com/repos/DanyaVoredom/DanyExternal-Releases/releases?per_page=100"
@@ -490,7 +217,7 @@
 
     invoke-direct {v0, v1}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
 
-    .line 181
+    .line 196
     const/4 v1, 0x0
 
     move v2, v1
@@ -502,21 +229,21 @@
 
     const/4 v4, 0x0
 
-    if-ge v2, v3, :cond_cb
+    if-ge v2, v3, :cond_ca
 
-    .line 182
+    .line 197
     invoke-virtual {v0, v2}, Lorg/json/JSONArray;->getJSONObject(I)Lorg/json/JSONObject;
 
     move-result-object v3
 
-    .line 183
+    .line 198
     const-string v5, "draft"
 
     invoke-virtual {v3, v5, v1}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;Z)Z
 
     move-result v5
 
-    if-nez v5, :cond_c7
+    if-nez v5, :cond_c6
 
     const-string v5, "prerelease"
 
@@ -526,10 +253,10 @@
 
     if-eqz v5, :cond_2a
 
-    .line 184
-    goto/16 :goto_c7
+    .line 199
+    goto/16 :goto_c6
 
-    .line 186
+    .line 201
     :cond_2a
     const-string v5, "tag_name"
 
@@ -539,7 +266,7 @@
 
     move-result-object v5
 
-    .line 187
+    .line 202
     const-string v6, "vk-"
 
     invoke-virtual {v5, v6}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
@@ -548,10 +275,10 @@
 
     if-nez v5, :cond_3c
 
-    .line 188
-    goto/16 :goto_c7
+    .line 203
+    goto/16 :goto_c6
 
-    .line 190
+    .line 205
     :cond_3c
     const-string v5, "assets"
 
@@ -559,10 +286,10 @@
 
     move-result-object v3
 
-    .line 191
+    .line 206
     nop
 
-    .line 192
+    .line 207
     move v5, v1
 
     :goto_44
@@ -576,12 +303,12 @@
 
     if-ge v5, v6, :cond_66
 
-    .line 193
+    .line 208
     invoke-virtual {v3, v5}, Lorg/json/JSONArray;->getJSONObject(I)Lorg/json/JSONObject;
 
     move-result-object v6
 
-    .line 194
+    .line 209
     const-string v9, "update.json"
 
     invoke-virtual {v6, v8}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
@@ -594,150 +321,148 @@
 
     if-eqz v9, :cond_63
 
-    .line 195
+    .line 210
     invoke-virtual {v6, v7}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
 
-    move-result-object v5
+    move-result-object v4
 
-    .line 196
-    goto :goto_67
+    .line 211
+    goto :goto_66
 
-    .line 192
+    .line 207
     :cond_63
     add-int/lit8 v5, v5, 0x1
 
     goto :goto_44
 
+    .line 214
     :cond_66
-    move-object v5, v4
+    :goto_66
+    if-nez v4, :cond_69
 
-    .line 199
-    :goto_67
-    if-nez v5, :cond_6a
+    .line 215
+    goto :goto_c6
 
-    .line 200
-    goto :goto_c7
+    .line 217
+    :cond_69
+    new-instance v5, Lorg/json/JSONObject;
 
-    .line 202
-    :cond_6a
-    new-instance v6, Lorg/json/JSONObject;
-
-    invoke-static {v5}, Lcom/vk/music/updater/UpdateChecker;->get(Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v5
-
-    invoke-direct {v6, v5}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
-
-    .line 203
-    new-instance v5, Lcom/vk/music/updater/UpdateChecker$Release;
-
-    invoke-direct {v5, v4}, Lcom/vk/music/updater/UpdateChecker$Release;-><init>(Lcom/vk/music/updater/UpdateChecker$1;)V
-
-    .line 204
-    const-string v4, "versionName"
-
-    invoke-virtual {v6, v4}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {v4}, Lcom/vk/music/updater/UpdateChecker;->get(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v4
 
-    iput-object v4, v5, Lcom/vk/music/updater/UpdateChecker$Release;->versionName:Ljava/lang/String;
+    invoke-direct {v5, v4}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
 
-    .line 205
-    const-string v4, "versionCode"
+    .line 218
+    new-instance v4, Lcom/vk/music/updater/Release;
 
-    invoke-virtual {v6, v4}, Lorg/json/JSONObject;->getLong(Ljava/lang/String;)J
+    invoke-direct {v4}, Lcom/vk/music/updater/Release;-><init>()V
+
+    .line 219
+    const-string v6, "versionName"
+
+    invoke-virtual {v5, v6}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v6
+
+    iput-object v6, v4, Lcom/vk/music/updater/Release;->versionName:Ljava/lang/String;
+
+    .line 220
+    const-string v6, "versionCode"
+
+    invoke-virtual {v5, v6}, Lorg/json/JSONObject;->getLong(Ljava/lang/String;)J
 
     move-result-wide v9
 
-    iput-wide v9, v5, Lcom/vk/music/updater/UpdateChecker$Release;->versionCode:J
+    iput-wide v9, v4, Lcom/vk/music/updater/Release;->versionCode:J
 
-    .line 206
-    const-string v4, "modRevision"
+    .line 221
+    const-string v6, "modRevision"
 
-    invoke-virtual {v6, v4, v1}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
+    invoke-virtual {v5, v6, v1}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
 
-    move-result v4
+    move-result v6
 
-    iput v4, v5, Lcom/vk/music/updater/UpdateChecker$Release;->modRevision:I
+    iput v6, v4, Lcom/vk/music/updater/Release;->modRevision:I
 
-    .line 207
-    const-string v4, "sha256"
+    .line 222
+    const-string v6, "sha256"
 
-    invoke-virtual {v6, v4}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {v5, v6}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
 
-    move-result-object v4
+    move-result-object v6
 
-    iput-object v4, v5, Lcom/vk/music/updater/UpdateChecker$Release;->sha256:Ljava/lang/String;
+    iput-object v6, v4, Lcom/vk/music/updater/Release;->sha256:Ljava/lang/String;
 
-    .line 208
-    const-string v4, "size"
+    .line 223
+    const-string v6, "size"
 
     const-wide/16 v9, 0x0
 
-    invoke-virtual {v6, v4, v9, v10}, Lorg/json/JSONObject;->optLong(Ljava/lang/String;J)J
+    invoke-virtual {v5, v6, v9, v10}, Lorg/json/JSONObject;->optLong(Ljava/lang/String;J)J
 
     move-result-wide v9
 
-    iput-wide v9, v5, Lcom/vk/music/updater/UpdateChecker$Release;->size:J
+    iput-wide v9, v4, Lcom/vk/music/updater/Release;->size:J
 
-    .line 209
-    const-string v4, "apk"
+    .line 224
+    const-string v6, "apk"
 
-    invoke-virtual {v6, v4}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {v5, v6}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
 
-    move-result-object v4
+    move-result-object v5
 
-    .line 210
+    .line 225
     move v6, v1
 
-    :goto_a9
+    :goto_a8
     invoke-virtual {v3}, Lorg/json/JSONArray;->length()I
 
     move-result v9
 
-    if-ge v6, v9, :cond_c7
+    if-ge v6, v9, :cond_c6
 
-    .line 211
+    .line 226
     invoke-virtual {v3, v6}, Lorg/json/JSONArray;->getJSONObject(I)Lorg/json/JSONObject;
 
     move-result-object v9
 
-    .line 212
+    .line 227
     invoke-virtual {v9, v8}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v10
 
-    invoke-virtual {v4, v10}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    invoke-virtual {v5, v10}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result v10
 
-    if-eqz v10, :cond_c4
+    if-eqz v10, :cond_c3
 
-    .line 213
+    .line 228
     invoke-virtual {v9, v7}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v0
 
-    iput-object v0, v5, Lcom/vk/music/updater/UpdateChecker$Release;->apkUrl:Ljava/lang/String;
+    iput-object v0, v4, Lcom/vk/music/updater/Release;->apkUrl:Ljava/lang/String;
 
-    .line 214
-    return-object v5
+    .line 229
+    return-object v4
 
-    .line 210
-    :cond_c4
+    .line 225
+    :cond_c3
     add-int/lit8 v6, v6, 0x1
 
-    goto :goto_a9
+    goto :goto_a8
 
-    .line 181
-    :cond_c7
-    :goto_c7
+    .line 196
+    :cond_c6
+    :goto_c6
     add-int/lit8 v2, v2, 0x1
 
     goto/16 :goto_d
 
-    .line 218
-    :cond_cb
+    .line 233
+    :cond_ca
     return-object v4
 .end method
 
@@ -749,7 +474,7 @@
         }
     .end annotation
 
-    .line 222
+    .line 237
     new-instance v0, Ljava/net/URL;
 
     invoke-direct {v0, p0}, Ljava/net/URL;-><init>(Ljava/lang/String;)V
@@ -760,42 +485,42 @@
 
     check-cast p0, Ljava/net/HttpURLConnection;
 
-    .line 223
+    .line 238
     const/16 v0, 0x3a98
 
     invoke-virtual {p0, v0}, Ljava/net/HttpURLConnection;->setConnectTimeout(I)V
 
-    .line 224
+    .line 239
     const/16 v0, 0x4e20
 
     invoke-virtual {p0, v0}, Ljava/net/HttpURLConnection;->setReadTimeout(I)V
 
-    .line 225
+    .line 240
     const-string v0, "User-Agent"
 
     const-string v1, "VKMusicModUpdater"
 
     invoke-virtual {p0, v0, v1}, Ljava/net/HttpURLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
 
-    .line 226
+    .line 241
     const-string v0, "Accept"
 
     const-string v1, "application/vnd.github+json"
 
     invoke-virtual {p0, v0, v1}, Ljava/net/HttpURLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
 
-    .line 228
+    .line 243
     :try_start_23
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->getResponseCode()I
 
     move-result v0
 
-    .line 229
+    .line 244
     const/16 v1, 0xc8
 
     if-ne v0, v1, :cond_44
 
-    .line 232
+    .line 247
     new-instance v0, Ljava/io/BufferedInputStream;
 
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->getInputStream()Ljava/io/InputStream;
@@ -806,7 +531,7 @@
     :try_end_34
     .catchall {:try_start_23 .. :try_end_34} :catchall_5d
 
-    .line 234
+    .line 249
     :try_start_34
     invoke-static {v0}, Lcom/vk/music/updater/UpdateChecker;->readText(Ljava/io/InputStream;)Ljava/lang/String;
 
@@ -814,29 +539,29 @@
     :try_end_38
     .catchall {:try_start_34 .. :try_end_38} :catchall_3f
 
-    .line 236
+    .line 251
     :try_start_38
     invoke-virtual {v0}, Ljava/io/InputStream;->close()V
     :try_end_3b
     .catchall {:try_start_38 .. :try_end_3b} :catchall_5d
 
-    .line 239
+    .line 254
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->disconnect()V
 
-    .line 234
+    .line 249
     return-object v1
 
-    .line 236
+    .line 251
     :catchall_3f
     move-exception v1
 
     :try_start_40
     invoke-virtual {v0}, Ljava/io/InputStream;->close()V
 
-    .line 237
+    .line 252
     throw v1
 
-    .line 230
+    .line 245
     :cond_44
     new-instance v1, Ljava/lang/IllegalStateException;
 
@@ -864,107 +589,147 @@
     :try_end_5d
     .catchall {:try_start_40 .. :try_end_5d} :catchall_5d
 
-    .line 239
+    .line 254
     :catchall_5d
     move-exception v0
 
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->disconnect()V
 
-    .line 240
+    .line 255
     throw v0
 .end method
 
-.method private static install(Landroid/app/Activity;Landroid/net/Uri;)V
-    .registers 4
+.method static install(Landroid/app/Activity;)Z
+    .registers 6
 
-    .line 166
+    .line 131
+    sget-object v0, Lcom/vk/music/updater/DownloadState;->uri:Landroid/net/Uri;
+
+    .line 132
+    const/4 v1, 0x0
+
+    if-nez v0, :cond_6
+
+    .line 133
+    return v1
+
+    .line 135
+    :cond_6
     invoke-virtual {p0}, Landroid/app/Activity;->getPackageManager()Landroid/content/pm/PackageManager;
 
-    move-result-object v0
+    move-result-object v2
 
-    invoke-virtual {v0}, Landroid/content/pm/PackageManager;->canRequestPackageInstalls()Z
+    invoke-virtual {v2}, Landroid/content/pm/PackageManager;->canRequestPackageInstalls()Z
 
-    move-result v0
+    move-result v2
 
-    if-nez v0, :cond_3a
+    const/4 v3, 0x1
 
-    .line 167
-    const-string p1, "\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0443 \u0438\u0437 \u044d\u0442\u043e\u0433\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f"
+    if-nez v2, :cond_42
 
-    const/4 v0, 0x1
+    .line 136
+    const-string v0, "\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0443 \u0438\u0437 \u044d\u0442\u043e\u0433\u043e \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f"
 
-    invoke-static {p0, p1, v0}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
-
-    move-result-object p1
-
-    invoke-virtual {p1}, Landroid/widget/Toast;->show()V
-
-    .line 168
-    new-instance p1, Landroid/content/Intent;
-
-    new-instance v0, Ljava/lang/StringBuilder;
-
-    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v1, "package:"
-
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-static {p0, v0, v3}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
 
     move-result-object v0
 
-    .line 169
-    invoke-virtual {p0}, Landroid/app/Activity;->getPackageName()Ljava/lang/String;
+    invoke-virtual {v0}, Landroid/widget/Toast;->show()V
 
-    move-result-object v1
-
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v0
-
-    invoke-static {v0}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
-
-    move-result-object v0
-
-    const-string v1, "android.settings.MANAGE_UNKNOWN_APP_SOURCES"
-
-    invoke-direct {p1, v1, v0}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V
-
-    .line 170
-    invoke-virtual {p0, p1}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
-
-    .line 171
-    return-void
-
-    .line 173
-    :cond_3a
+    .line 138
+    :try_start_1a
     new-instance v0, Landroid/content/Intent;
 
-    const-string v1, "android.intent.action.VIEW"
+    const-string v2, "android.settings.MANAGE_UNKNOWN_APP_SOURCES"
 
-    invoke-direct {v0, v1}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+    new-instance v3, Ljava/lang/StringBuilder;
 
-    .line 174
-    const-string v1, "application/vnd.android.package-archive"
+    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
 
-    invoke-virtual {v0, p1, v1}, Landroid/content/Intent;->setDataAndType(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;
+    const-string v4, "package:"
 
-    .line 175
-    const p1, 0x10000001
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    invoke-virtual {v0, p1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+    move-result-object v3
 
-    .line 176
+    .line 139
+    invoke-virtual {p0}, Landroid/app/Activity;->getPackageName()Ljava/lang/String;
+
+    move-result-object v4
+
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v3
+
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-static {v3}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
+
+    move-result-object v3
+
+    invoke-direct {v0, v2, v3}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V
+
+    .line 140
     invoke-virtual {p0, v0}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
+    :try_end_3f
+    .catchall {:try_start_1a .. :try_end_3f} :catchall_40
 
-    .line 177
-    return-void
+    .line 142
+    goto :goto_41
+
+    .line 141
+    :catchall_40
+    move-exception p0
+
+    .line 143
+    :goto_41
+    return v1
+
+    .line 146
+    :cond_42
+    :try_start_42
+    new-instance v2, Landroid/content/Intent;
+
+    const-string v4, "android.intent.action.VIEW"
+
+    invoke-direct {v2, v4}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+
+    .line 147
+    const-string v4, "application/vnd.android.package-archive"
+
+    invoke-virtual {v2, v0, v4}, Landroid/content/Intent;->setDataAndType(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;
+
+    .line 148
+    invoke-virtual {v2, v3}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+
+    .line 149
+    invoke-virtual {p0, v2}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
+    :try_end_54
+    .catchall {:try_start_42 .. :try_end_54} :catchall_55
+
+    .line 150
+    return v3
+
+    .line 151
+    :catchall_55
+    move-exception v0
+
+    .line 152
+    const-string v0, "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a"
+
+    invoke-static {p0, v0, v3}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
+
+    move-result-object p0
+
+    invoke-virtual {p0}, Landroid/widget/Toast;->show()V
+
+    .line 153
+    return v1
 .end method
 
-.method private static isNewer(Landroid/content/Context;Lcom/vk/music/updater/UpdateChecker$Release;)Z
+.method private static isNewer(Landroid/content/Context;Lcom/vk/music/updater/Release;)Z
     .registers 9
     .annotation system Ldalvik/annotation/Throws;
         value = {
@@ -972,7 +737,7 @@
         }
     .end annotation
 
-    .line 83
+    .line 187
     invoke-virtual {p0}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
 
     move-result-object v0
@@ -991,8 +756,8 @@
 
     move-result-wide v0
 
-    .line 84
-    iget-wide v3, p1, Lcom/vk/music/updater/UpdateChecker$Release;->versionCode:J
+    .line 188
+    iget-wide v3, p1, Lcom/vk/music/updater/Release;->versionCode:J
 
     cmp-long v3, v3, v0
 
@@ -1000,18 +765,18 @@
 
     if-lez v3, :cond_19
 
-    .line 85
+    .line 189
     return v4
 
-    .line 87
+    .line 191
     :cond_19
-    iget-wide v5, p1, Lcom/vk/music/updater/UpdateChecker$Release;->versionCode:J
+    iget-wide v5, p1, Lcom/vk/music/updater/Release;->versionCode:J
 
     cmp-long v0, v5, v0
 
     if-nez v0, :cond_28
 
-    iget p1, p1, Lcom/vk/music/updater/UpdateChecker$Release;->modRevision:I
+    iget p1, p1, Lcom/vk/music/updater/Release;->modRevision:I
 
     invoke-static {p0}, Lcom/vk/music/updater/UpdateChecker;->localRevision(Landroid/content/Context;)I
 
@@ -1028,7 +793,7 @@
 .method private static localRevision(Landroid/content/Context;)I
     .registers 5
 
-    .line 75
+    .line 179
     invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
 
     move-result-object v0
@@ -1045,15 +810,15 @@
 
     move-result v0
 
-    .line 76
+    .line 180
     if-nez v0, :cond_14
 
-    .line 77
+    .line 181
     const/4 p0, 0x0
 
     return p0
 
-    .line 79
+    .line 183
     :cond_14
     invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
 
@@ -1066,6 +831,42 @@
     return p0
 .end method
 
+.method private static onMain(Ljava/lang/Runnable;)V
+    .registers 3
+
+    .line 171
+    invoke-static {}, Landroid/os/Looper;->myLooper()Landroid/os/Looper;
+
+    move-result-object v0
+
+    invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
+
+    move-result-object v1
+
+    if-ne v0, v1, :cond_e
+
+    .line 172
+    invoke-interface {p0}, Ljava/lang/Runnable;->run()V
+
+    goto :goto_1a
+
+    .line 174
+    :cond_e
+    new-instance v0, Landroid/os/Handler;
+
+    invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
+
+    move-result-object v1
+
+    invoke-direct {v0, v1}, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
+
+    invoke-virtual {v0, p0}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+
+    .line 176
+    :goto_1a
+    return-void
+.end method
+
 .method private static readText(Ljava/io/InputStream;)Ljava/lang/String;
     .registers 5
     .annotation system Ldalvik/annotation/Throws;
@@ -1074,17 +875,17 @@
         }
     .end annotation
 
-    .line 244
+    .line 259
     new-instance v0, Ljava/io/ByteArrayOutputStream;
 
     invoke-direct {v0}, Ljava/io/ByteArrayOutputStream;-><init>()V
 
-    .line 245
+    .line 260
     const/16 v1, 0x2000
 
     new-array v1, v1, [B
 
-    .line 247
+    .line 262
     :goto_9
     invoke-virtual {p0, v1}, Ljava/io/InputStream;->read([B)I
 
@@ -1094,14 +895,14 @@
 
     if-eq v2, v3, :cond_15
 
-    .line 248
+    .line 263
     const/4 v3, 0x0
 
     invoke-virtual {v0, v1, v3, v2}, Ljava/io/ByteArrayOutputStream;->write([BII)V
 
     goto :goto_9
 
-    .line 250
+    .line 265
     :cond_15
     const-string p0, "UTF-8"
 
@@ -1112,231 +913,261 @@
     return-object p0
 .end method
 
-.method private static sha256(Ljava/io/File;)Ljava/lang/String;
-    .registers 6
-    .annotation system Ldalvik/annotation/Throws;
-        value = {
-            Ljava/lang/Exception;
-        }
-    .end annotation
+.method private static requestNotificationPermission(Landroid/app/Activity;)V
+    .registers 4
 
-    .line 284
-    const-string v0, "SHA-256"
+    .line 158
+    const-string v0, "android.permission.POST_NOTIFICATIONS"
 
-    invoke-static {v0}, Ljava/security/MessageDigest;->getInstance(Ljava/lang/String;)Ljava/security/MessageDigest;
+    sget v1, Landroid/os/Build$VERSION;->SDK_INT:I
+
+    const/16 v2, 0x21
+
+    if-ge v1, v2, :cond_9
+
+    .line 159
+    return-void
+
+    .line 162
+    :cond_9
+    :try_start_9
+    invoke-virtual {p0, v0}, Landroid/app/Activity;->checkSelfPermission(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-eqz v1, :cond_19
+
+    .line 164
+    filled-new-array {v0}, [Ljava/lang/String;
 
     move-result-object v0
 
-    .line 285
-    new-instance v1, Ljava/io/BufferedInputStream;
+    const v1, 0x564b4d
 
-    new-instance v2, Ljava/io/FileInputStream;
+    invoke-virtual {p0, v0, v1}, Landroid/app/Activity;->requestPermissions([Ljava/lang/String;I)V
+    :try_end_19
+    .catchall {:try_start_9 .. :try_end_19} :catchall_1a
 
-    invoke-direct {v2, p0}, Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V
+    .line 167
+    :cond_19
+    goto :goto_1b
 
-    invoke-direct {v1, v2}, Ljava/io/BufferedInputStream;-><init>(Ljava/io/InputStream;)V
-
-    .line 287
-    const/16 p0, 0x2000
-
-    :try_start_12
-    new-array p0, p0, [B
-
-    .line 289
-    :goto_14
-    invoke-virtual {v1, p0}, Ljava/io/InputStream;->read([B)I
-
-    move-result v2
-
-    const/4 v3, -0x1
-
-    const/4 v4, 0x0
-
-    if-eq v2, v3, :cond_20
-
-    .line 290
-    invoke-virtual {v0, p0, v4, v2}, Ljava/security/MessageDigest;->update([BII)V
-    :try_end_1f
-    .catchall {:try_start_12 .. :try_end_1f} :catchall_50
-
-    goto :goto_14
-
-    .line 293
-    :cond_20
-    invoke-virtual {v1}, Ljava/io/InputStream;->close()V
-
-    .line 294
-    nop
-
-    .line 295
-    invoke-virtual {v0}, Ljava/security/MessageDigest;->digest()[B
-
-    move-result-object p0
-
-    .line 296
-    new-instance v0, Ljava/lang/StringBuilder;
-
-    array-length v1, p0
-
-    mul-int/lit8 v1, v1, 0x2
-
-    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(I)V
-
-    .line 297
-    array-length v1, p0
-
-    :goto_31
-    if-ge v4, v1, :cond_4b
-
-    aget-byte v2, p0, v4
-
-    .line 298
-    and-int/lit16 v2, v2, 0xff
-
-    invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-
-    move-result-object v2
-
-    filled-new-array {v2}, [Ljava/lang/Object;
-
-    move-result-object v2
-
-    const-string v3, "%02x"
-
-    invoke-static {v3, v2}, Ljava/lang/String;->format(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
-
-    move-result-object v2
-
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    .line 297
-    add-int/lit8 v4, v4, 0x1
-
-    goto :goto_31
-
-    .line 300
-    :cond_4b
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object p0
-
-    return-object p0
-
-    .line 293
-    :catchall_50
+    .line 166
+    :catchall_1a
     move-exception p0
 
-    invoke-virtual {v1}, Ljava/io/InputStream;->close()V
-
-    .line 294
-    throw p0
+    .line 168
+    :goto_1b
+    return-void
 .end method
 
-.method private static showDialog(Landroid/app/Activity;Lcom/vk/music/updater/UpdateChecker$Release;)V
-    .registers 5
+.method static retry(Landroid/app/Activity;)V
+    .registers 3
 
-    .line 91
+    .line 122
+    sget-object v0, Lcom/vk/music/updater/DownloadState;->release:Lcom/vk/music/updater/Release;
+
+    .line 123
+    if-nez v0, :cond_f
+
+    .line 124
+    const-string v0, "\u041d\u0435\u0442 \u0434\u0430\u043d\u043d\u044b\u0445 \u043e\u0431 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438"
+
+    const/4 v1, 0x0
+
+    invoke-static {p0, v0, v1}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
+
+    move-result-object p0
+
+    invoke-virtual {p0}, Landroid/widget/Toast;->show()V
+
+    .line 125
+    return-void
+
+    .line 127
+    :cond_f
+    invoke-static {p0, v0}, Lcom/vk/music/updater/UpdateChecker;->startDownload(Landroid/app/Activity;Lcom/vk/music/updater/Release;)V
+
+    .line 128
+    return-void
+.end method
+
+.method static startDownload(Landroid/app/Activity;Lcom/vk/music/updater/Release;)V
+    .registers 9
+
+    .line 90
+    if-eqz p0, :cond_8a
+
+    if-eqz p1, :cond_8a
+
     invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
 
     move-result v0
 
-    if-nez v0, :cond_5d
+    if-eqz v0, :cond_c
 
-    invoke-virtual {p0}, Landroid/app/Activity;->isDestroyed()Z
+    goto/16 :goto_8a
 
-    move-result v0
+    .line 93
+    :cond_c
+    iget-wide v0, p1, Lcom/vk/music/updater/Release;->size:J
 
-    if-eqz v0, :cond_d
+    const-wide/16 v2, 0x0
 
-    goto :goto_5d
+    cmp-long v0, v0, v2
+
+    if-lez v0, :cond_17
+
+    iget-wide v0, p1, Lcom/vk/music/updater/Release;->size:J
+
+    goto :goto_1a
+
+    :cond_17
+    const-wide/32 v0, 0x6400000
 
     .line 94
-    :cond_d
-    new-instance v0, Ljava/lang/StringBuilder;
+    :goto_1a
+    new-instance v4, Ljava/io/File;
 
-    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+    invoke-virtual {p0}, Landroid/app/Activity;->getCacheDir()Ljava/io/File;
 
-    const-string v1, "\u0414\u043e\u0441\u0442\u0443\u043f\u043d\u0430 \u0432\u0435\u0440\u0441\u0438\u044f "
+    move-result-object v5
 
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    const-string v6, "updates"
 
-    move-result-object v0
-
-    iget-object v1, p1, Lcom/vk/music/updater/UpdateChecker$Release;->versionName:Ljava/lang/String;
-
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    const-string v1, ", \u0441\u0431\u043e\u0440\u043a\u0430 "
-
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    iget v1, p1, Lcom/vk/music/updater/UpdateChecker$Release;->modRevision:I
-
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    const-string v1, "."
-
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v0
+    invoke-direct {v4, v5, v6}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
     .line 95
-    new-instance v1, Landroid/app/AlertDialog$Builder;
+    new-instance v5, Ljava/io/File;
 
-    invoke-direct {v1, p0}, Landroid/app/AlertDialog$Builder;-><init>(Landroid/content/Context;)V
+    const-string v6, "VK_Music_update.apk.part"
+
+    invoke-direct {v5, v4, v6}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
     .line 96
-    const-string v2, "\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 VK \u041c\u0443\u0437\u044b\u043a\u0438"
+    invoke-virtual {v5}, Ljava/io/File;->exists()Z
 
-    invoke-virtual {v1, v2}, Landroid/app/AlertDialog$Builder;->setTitle(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;
+    move-result v4
 
-    move-result-object v1
+    if-eqz v4, :cond_36
+
+    invoke-virtual {v5}, Ljava/io/File;->length()J
+
+    move-result-wide v2
 
     .line 97
-    invoke-virtual {v1, v0}, Landroid/app/AlertDialog$Builder;->setMessage(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;
+    :cond_36
+    new-instance v4, Landroid/os/StatFs;
 
-    move-result-object v0
+    invoke-virtual {p0}, Landroid/app/Activity;->getCacheDir()Ljava/io/File;
 
-    new-instance v1, Lcom/vk/music/updater/UpdateChecker$3;
+    move-result-object v5
 
-    invoke-direct {v1, p0, p1}, Lcom/vk/music/updater/UpdateChecker$3;-><init>(Landroid/app/Activity;Lcom/vk/music/updater/UpdateChecker$Release;)V
+    invoke-virtual {v5}, Ljava/io/File;->getAbsolutePath()Ljava/lang/String;
+
+    move-result-object v5
+
+    invoke-direct {v4, v5}, Landroid/os/StatFs;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v4}, Landroid/os/StatFs;->getAvailableBytes()J
+
+    move-result-wide v4
 
     .line 98
-    const-string v2, "\u041e\u0431\u043d\u043e\u0432\u0438\u0442\u044c"
+    sub-long/2addr v0, v2
 
-    invoke-virtual {v0, v2, v1}, Landroid/app/AlertDialog$Builder;->setPositiveButton(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)Landroid/app/AlertDialog$Builder;
+    const-wide/32 v2, 0x1400000
 
-    move-result-object v0
+    add-long/2addr v0, v2
 
-    new-instance v1, Lcom/vk/music/updater/UpdateChecker$2;
+    cmp-long v0, v4, v0
 
-    invoke-direct {v1, p0, p1}, Lcom/vk/music/updater/UpdateChecker$2;-><init>(Landroid/app/Activity;Lcom/vk/music/updater/UpdateChecker$Release;)V
+    const/4 v1, 0x1
 
-    .line 104
-    const-string p0, "\u041f\u043e\u0437\u0436\u0435"
+    if-gez v0, :cond_5b
 
-    invoke-virtual {v0, p0, v1}, Landroid/app/AlertDialog$Builder;->setNegativeButton(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)Landroid/app/AlertDialog$Builder;
+    .line 99
+    const-string p1, "\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u043c\u0435\u0441\u0442\u0430 \u0434\u043b\u044f \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f"
+
+    invoke-static {p0, p1, v1}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
 
     move-result-object p0
 
-    .line 113
-    invoke-virtual {p0}, Landroid/app/AlertDialog$Builder;->show()Landroid/app/AlertDialog;
+    invoke-virtual {p0}, Landroid/widget/Toast;->show()V
 
-    .line 114
+    .line 100
     return-void
 
-    .line 92
-    :cond_5d
-    :goto_5d
+    .line 102
+    :cond_5b
+    invoke-static {}, Lcom/vk/music/updater/DownloadState;->reset()V
+
+    .line 103
+    sput-object p1, Lcom/vk/music/updater/DownloadState;->release:Lcom/vk/music/updater/Release;
+
+    .line 104
+    sput v1, Lcom/vk/music/updater/DownloadState;->phase:I
+
+    .line 105
+    iget-wide v0, p1, Lcom/vk/music/updater/Release;->size:J
+
+    sput-wide v0, Lcom/vk/music/updater/DownloadState;->total:J
+
+    .line 106
+    iget-object v0, p1, Lcom/vk/music/updater/Release;->versionName:Ljava/lang/String;
+
+    sput-object v0, Lcom/vk/music/updater/DownloadState;->versionName:Ljava/lang/String;
+
+    .line 107
+    iget v0, p1, Lcom/vk/music/updater/Release;->modRevision:I
+
+    sput v0, Lcom/vk/music/updater/DownloadState;->modRevision:I
+
+    .line 108
+    invoke-static {}, Lcom/vk/music/updater/UpdateDialog;->allow()V
+
+    .line 109
+    invoke-static {p0}, Lcom/vk/music/updater/UpdateChecker;->requestNotificationPermission(Landroid/app/Activity;)V
+
+    .line 111
+    :try_start_74
+    invoke-static {p0, p1}, Lcom/vk/music/updater/UpdateService;->start(Landroid/content/Context;Lcom/vk/music/updater/Release;)V
+    :try_end_77
+    .catchall {:try_start_74 .. :try_end_77} :catchall_7c
+
+    .line 117
+    nop
+
+    .line 118
+    invoke-static {p0}, Lcom/vk/music/updater/UpdateDialog;->showProgress(Landroid/app/Activity;)V
+
+    .line 119
+    return-void
+
+    .line 112
+    :catchall_7c
+    move-exception p1
+
+    .line 113
+    const-string p1, "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0443"
+
+    sput-object p1, Lcom/vk/music/updater/DownloadState;->error:Ljava/lang/String;
+
+    .line 114
+    const/4 p1, 0x5
+
+    sput p1, Lcom/vk/music/updater/DownloadState;->phase:I
+
+    .line 115
+    sget-object p1, Lcom/vk/music/updater/DownloadState;->error:Ljava/lang/String;
+
+    invoke-static {p0, p1}, Lcom/vk/music/updater/UpdateDialog;->showError(Landroid/app/Activity;Ljava/lang/String;)V
+
+    .line 116
+    return-void
+
+    .line 91
+    :cond_8a
+    :goto_8a
     return-void
 .end method

@@ -24,3 +24,10 @@
 - `update_mod.ps1` publishes to GitHub Releases (`DanyExternal-Releases`) via `GITHUB_TOKEN`/`-SetGitHubToken`; README/AGENTS updated.
 - Commits: `754cf53`, `a7bb2b4`; 31 tests OK, PowerShell parse OK, CI green (50162085584), build-release success (50162085349).
 - Remaining: none for migration.
+
+## Session state 2026-12-18: updater progress UI and background download
+- Updater rewritten: `Release.java`, `DownloadState.java`, `UpdateDialog.java`, `UpdateService.java`, `UpdateChecker.java` under `updater/src/com/vk/music/updater/`; smali regenerated in `updater/smali/com/vk/music/updater/` with d8 9.2.4 + baksmali/smali 2.5.2 against android-36 jar.
+- Download now runs in `UpdateService` (`foregroundServiceType="dataSync"`), continues in background, resumes partial `.part` file with HTTP Range, verifies SHA-256, posts progress/ready notifications with cancel action, and installs via `<pkg>.fileprovider/cache/updates/`.
+- Dialog shows percent, downloaded/total, speed, ETA, "Свернуть"/"Отмена"; errors have "Повторить"; ready state has "Установить"/"Позже". `MainActivity.onResume` reopens the progress dialog while active.
+- `vk_updater.py` now adds `REQUEST_INSTALL_PACKAGES`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `POST_NOTIFICATIONS` and registers the service in `AndroidManifest.xml` (idempotent; covered by `tests/test_vk_updater.py`).
+- Verified: javac/d8/baksmali/smali assemble OK, `python -m unittest discover -s tests` 32 OK, `compileall` OK, `vk_updater.py` run on apktool-decoded 8.53 manifest/smali (permissions, service, both MainActivity injections). Not verified: full apktool build with new dex (aborted, slow on phone) and on-device install/notification/background download.
